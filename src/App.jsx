@@ -578,6 +578,17 @@ function App() {
               >
                 Matches
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('claims')
+                  closeMobileMenu()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                className="text-left"
+              >
+                Claims
+              </button>
 
               <button
                 type="button"

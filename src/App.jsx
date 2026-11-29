@@ -189,7 +189,12 @@ function App() {
 
 
     const handleClaimReview = (claimId, status) => {
-      updateClaimStatus(claimId, status)
+      const updated = updateClaimStatus(claimId, status)
+
+      if (!updated) {
+        return
+      }
+
       setClaims(getClaims())
     }
 

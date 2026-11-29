@@ -85,15 +85,33 @@ export function addClaim(claim) {
 }
 
 
+
 export function updateClaimStatus(id, status) {
   const claims = getClaims()
 
-  const updatedClaims = claims.map((claim) =>
-    claim.id === id ? { ...claim, status } : claim,
+  const allowedStatuses = ['accepted', 'rejected']
+
+  const claim = claims.find((claim) => claim.id === id)
+
+  if (!claim || claim.status !== 'pending') {
+    return false
+  }
+
+  if (!allowedStatuses.includes(status)) {
+    return false
+  }
+
+  const updatedClaims = claims.map((existingClaim) =>
+    existingClaim.id === id
+      ? { ...existingClaim, status }
+      : existingClaim,
   )
 
   writeStorage(CLAIMS_KEY, updatedClaims)
+
+  return true
 }
+
 
 // Find possible matches between lost and found items
 

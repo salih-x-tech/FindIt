@@ -153,9 +153,12 @@ Functional requirements define what the MVP must do. Requirements marked **Must*
 | ID | Priority | Requirement |
 |---|---|---|
 | FR-01 | Must | The system shall display a homepage explaining FindIt's purpose. |
-| FR-02 | Must | The system shall provide navigation to Home, Report Lost, Report Found, Explore, and Matches. |
+| FR-02 | Must | The system shall provide navigation to Home, Report Lost, Report Found, Explore, Matches, and Claims. |
 | FR-03 | Must | The system shall display clear calls to action for reporting lost and found items. |
 | FR-04 | Should | The homepage may display summary counts derived from locally stored reports. |
+| FR-38 | Must | The system shall provide responsive navigation for both desktop and mobile screen sizes. |
+| FR-39 | Must | The mobile navigation menu shall provide access to Matches and Claims, as well as the primary reporting and browsing actions. |
+| FR-40 | Must | Selecting a page from the mobile navigation menu shall navigate to the selected view and close the mobile menu. |
 
 ### 5.2 Lost and found reporting
 

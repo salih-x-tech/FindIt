@@ -226,6 +226,38 @@ Use the following template for each new development session.
 
 ---
 
+---
+
+## Entry 04 — 29 November 2026
+
+### Mobile Claims Navigation Fix
+
+**Issue Identified:**
+- The Claims page was accessible through desktop navigation but was missing from the mobile navigation menu.
+
+**Tasks Completed:**
+- Added the Claims navigation button to the mobile menu.
+- Connected the button to the Claims page.
+- Configured the mobile menu to close after selecting Claims.
+- Added automatic scrolling to the top when opening the Claims page.
+
+**Files Modified:**
+- `src/App.jsx`
+- `docs/DEVELOPMENT_LOG.md`
+
+**Verification and Testing:**
+- ESLint: Passed.
+- Production build: Passed.
+- Mobile browser testing: Passed.
+- Claims page navigation: Verified.
+- Mobile menu closing behavior: Verified.
+
+**Result:**
+- Claims navigation is now available on both desktop and mobile layouts.
+
+---
+
+
 ## 4. Current Development Status
 
 | Component | Status |

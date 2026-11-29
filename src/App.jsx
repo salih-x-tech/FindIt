@@ -91,6 +91,8 @@ function App() {
   const [savedItems, setSavedItems] = useState(() => getItems())
   const [claims, setClaims] = useState(() => getClaims())
   const [activeFilter, setActiveFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [claimClue, setClaimClue] = useState('')
   const [claimError, setClaimError] = useState('')
 
@@ -130,9 +132,18 @@ function App() {
       activeFilter === 'all' ||
       item.type.toLowerCase() === activeFilter
 
-    return matchesSearch && matchesFilter
+    const matchesCategory =
+      categoryFilter === 'all' ||
+      item.category === categoryFilter
+
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && item.status !== 'returned') ||
+      (statusFilter === 'returned' && item.status === 'returned')
+
+    return matchesSearch && matchesFilter && matchesCategory && matchesStatus
   })
-    }, [searchQuery, savedItems, activeFilter])
+    }, [searchQuery, savedItems, activeFilter, categoryFilter, statusFilter])
 
   // Selected item for the claim form
   const selectedClaimItem = savedItems.find(
@@ -820,7 +831,51 @@ function App() {
               </button>
             ))}
           </div>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
 
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="category-filter"
+                className="text-sm font-semibold text-slate-600"
+              >
+                Category:
+              </label>
+
+              <select
+                id="category-filter"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-brand-blue"
+              >
+                <option value="all">All Categories</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Accessories">Accessories</option>
+                <option value="Personal Items">Personal Items</option>
+                <option value="Books & Stationery">Books & Stationery</option>
+                <option value="Clothing">Clothing</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="status-filter"
+                className="text-sm font-semibold text-slate-600"
+              >
+                Status:
+              </label>
+
+              <select
+                id="status-filter"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-brand-blue"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="returned">Returned</option>
+              </select>
+            </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filteredItems.map((item) => (
               <article

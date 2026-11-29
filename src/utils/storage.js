@@ -51,8 +51,26 @@ export function getClaims() {
   return readStorage(CLAIMS_KEY)
 }
 
+
 export function addClaim(claim) {
   const claims = getClaims()
+  const items = getItems()
+
+  const item = items.find((item) => item.id === claim.itemId)
+
+  if (!item || item.type !== 'found' || item.status === 'returned') {
+    return null
+  }
+
+  const existingActiveClaim = claims.some(
+    (existingClaim) =>
+      existingClaim.itemId === claim.itemId &&
+      ['pending', 'accepted'].includes(existingClaim.status),
+  )
+
+  if (existingActiveClaim) {
+    return null
+  }
 
   const newClaim = {
     ...claim,
@@ -66,6 +84,7 @@ export function addClaim(claim) {
   return newClaim
 }
 
+
 export function updateClaimStatus(id, status) {
   const claims = getClaims()
 
@@ -77,6 +96,7 @@ export function updateClaimStatus(id, status) {
 }
 
 // Find possible matches between lost and found items
+
 export function findMatches(items) {
   const lostItems = items.filter(
     (item) => item.type === 'lost' && item.status === 'active',
@@ -99,17 +119,30 @@ export function findMatches(items) {
   lostItems.forEach((lostItem) => {
     foundItems.forEach((foundItem) => {
       let score = 0
+      const reasons = []
 
-      if (normalize(lostItem.category) === normalize(foundItem.category)) {
+      if (
+        normalize(lostItem.category) &&
+        normalize(lostItem.category) === normalize(foundItem.category)
+      ) {
         score += 30
+        reasons.push(`Same category: ${lostItem.category}`)
       }
 
-      if (normalize(lostItem.color) === normalize(foundItem.color)) {
+      if (
+        normalize(lostItem.color) &&
+        normalize(lostItem.color) === normalize(foundItem.color)
+      ) {
         score += 25
+        reasons.push(`Same color: ${lostItem.color}`)
       }
 
-      if (normalize(lostItem.location) === normalize(foundItem.location)) {
+      if (
+        normalize(lostItem.location) &&
+        normalize(lostItem.location) === normalize(foundItem.location)
+      ) {
         score += 25
+        reasons.push(`Same location: ${lostItem.location}`)
       }
 
       const lostKeywords = new Set(getKeywords(lostItem.description))
@@ -124,9 +157,14 @@ export function findMatches(items) {
         ...foundKeywords,
       ])
 
-      if (allKeywords.size > 0) {
-        score += Math.round(
+      if (allKeywords.size > 0 && sharedKeywords.length > 0) {
+        const keywordScore = Math.round(
           (sharedKeywords.length / allKeywords.size) * 20,
+        )
+
+        score += keywordScore
+        reasons.push(
+          `Shared description keywords: ${sharedKeywords.join(', ')}`,
         )
       }
 
@@ -135,6 +173,7 @@ export function findMatches(items) {
           lostItem,
           foundItem,
           score,
+          reasons,
         })
       }
     })

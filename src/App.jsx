@@ -150,7 +150,8 @@ function App() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-    const handleClaimSubmit = (event) => {
+    
+  const handleClaimSubmit = (event) => {
       event.preventDefault()
 
       if (!claimClue.trim()) {
@@ -163,15 +164,29 @@ function App() {
         return
       }
 
-      addClaim({
+      if (selectedClaimItem.status === 'returned') {
+        setClaimError('This item has already been returned and cannot be claimed.')
+        return
+      }
+
+      const newClaim = addClaim({
         itemId: selectedClaimItem.id,
         submittedClue: claimClue.trim(),
       })
+
+      if (!newClaim) {
+        setClaimError(
+          'This item already has an active claim or is no longer available.',
+        )
+        return
+      }
+
       setClaims(getClaims())
       setClaimClue('')
       setClaimError('')
       setActiveView('claims')
     }
+
 
     const handleClaimReview = (claimId, status) => {
       updateClaimStatus(claimId, status)
@@ -345,37 +360,40 @@ function App() {
                               {match.foundItem.location}
                             </p>
                           </div>
+                          
                           <div className="mt-5 border-t border-slate-100 pt-4">
-                          <p className="mb-3 text-xs font-bold uppercase text-slate-400">
-                            Shared Details
-                          </p>
+                            <p className="mb-3 text-xs font-bold uppercase text-slate-400">
+                              Why This Match?
+                            </p>
 
-                          <div className="flex flex-wrap gap-2">
-                            {match.lostItem.category &&
-                              match.lostItem.category.toLowerCase() ===
-                                match.foundItem.category?.toLowerCase() && (
-                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                                  Same Category
-                                </span>
-                              )}
+                            {match.reasons.length > 0 ? (
+                              <div className="space-y-2">
+                                {match.reasons.map((reason, index) => (
+                                  <div
+                                    key={index}
+                                    className="flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2"
+                                  >
+                                    <CheckCircle2
+                                      size={16}
+                                      className="mt-0.5 shrink-0 text-green-600"
+                                    />
+                                    <span className="text-sm font-medium text-green-800">
+                                      {reason}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-sm text-slate-500">
+                                No matching details available.
+                              </p>
+                            )}
 
-                            {match.lostItem.color &&
-                              match.lostItem.color.toLowerCase() ===
-                                match.foundItem.color?.toLowerCase() && (
-                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                                  Same Color
-                                </span>
-                              )}
-
-                            {match.lostItem.location &&
-                              match.lostItem.location.toLowerCase() ===
-                                match.foundItem.location?.toLowerCase() && (
-                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                                  Same Location
-                                </span>
-                              )}
+                            <p className="mt-3 text-xs text-slate-400">
+                              This score indicates a possible match, not confirmed ownership.
+                            </p>
                           </div>
-                        </div>
+
                         </div>
                       </div>
                     ))}
@@ -852,13 +870,24 @@ function App() {
                 </div>
                 {!item.isDemo && item.type === 'Found' && (
                   <div className="px-5 pb-5">
-                    <button
-                      type="button"
-                      onClick={() => setActiveView(`claim-${item.id}`)}
-                      className="w-full rounded-xl bg-brand-blue px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-                    >
-                      Claim This Item
-                    </button>
+                    {item.status === 'returned' ? (
+                      <div className="rounded-xl bg-green-50 px-4 py-3 text-center text-sm font-semibold text-green-700">
+                        Already Returned
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClaimError('')
+                          setClaimClue('')
+                          setActiveView(`claim-${item.id}`)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        className="w-full rounded-xl bg-brand-blue px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        Claim This Item
+                      </button>
+                    )}
                   </div>
                 )}
               </article>

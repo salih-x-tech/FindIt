@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react'
 import ReportForm from './components/ReportForm'
-import { getItems } from './utils/storage'
 import {
+    getItems,
+    findMatches,
+    addClaim,
+    getClaims,
+    updateClaimStatus,
+    updateItemStatus,
+  } from './utils/storage'
+  import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
@@ -82,7 +89,11 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeView, setActiveView] = useState('home')
   const [savedItems, setSavedItems] = useState(() => getItems())
+  const [claims, setClaims] = useState(() => getClaims())
   const [activeFilter, setActiveFilter] = useState('all')
+  const [claimClue, setClaimClue] = useState('')
+  const [claimError, setClaimError] = useState('')
+
 
   const filteredItems = useMemo(() => {
   const query = searchQuery.trim().toLowerCase()
@@ -121,7 +132,16 @@ function App() {
 
     return matchesSearch && matchesFilter
   })
-}, [searchQuery, savedItems, activeFilter])
+    }, [searchQuery, savedItems, activeFilter])
+
+  // Selected item for the claim form
+  const selectedClaimItem = savedItems.find(
+    (item) => item.id === activeView.replace('claim-', ''),
+  )
+
+  const matchingResults = useMemo(() => {
+    return findMatches(savedItems)
+  }, [savedItems])
 
   const closeMobileMenu = () => setMobileMenuOpen(false)
   const openReportForm = (type) => {
@@ -130,9 +150,307 @@ function App() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-  return (
-    <div className="min-h-screen overflow-hidden bg-slate-50 text-slate-800">
-    {activeView !== 'home' && (
+    const handleClaimSubmit = (event) => {
+      event.preventDefault()
+
+      if (!claimClue.trim()) {
+        setClaimError('Please provide an ownership clue.')
+        return
+      }
+
+      if (!selectedClaimItem) {
+        setClaimError('The selected item could not be found.')
+        return
+      }
+
+      addClaim({
+        itemId: selectedClaimItem.id,
+        submittedClue: claimClue.trim(),
+      })
+      setClaims(getClaims())
+      setClaimClue('')
+      setClaimError('')
+      setActiveView('claims')
+    }
+
+    const handleClaimReview = (claimId, status) => {
+      updateClaimStatus(claimId, status)
+      setClaims(getClaims())
+    }
+
+      return (
+        <div className="min-h-screen overflow-hidden bg-slate-50 text-slate-800">
+              {activeView === 'claims' && (
+                <section className="mx-auto max-w-5xl px-5 py-12">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('home')}
+                    className="mb-6 text-sm font-semibold text-brand-blue hover:underline"
+                  >
+                    ← Back to Home
+                  </button>
+
+                  <h1 className="text-3xl font-extrabold text-brand-navy">
+                    Claim Reviews
+                  </h1>
+
+                  <p className="mt-3 text-sm text-slate-500">
+                    Review ownership clues submitted for found items.
+                  </p>
+
+                  {claims.length === 0 ? (
+                    <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center">
+                      <h2 className="text-lg font-bold text-brand-navy">
+                        No Claims Yet
+                      </h2>
+                      <p className="mt-2 text-sm text-slate-500">
+                        Submitted claims will appear here for review.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-8 grid gap-5 md:grid-cols-2">
+                      {claims.map((claim) => {
+                        const item = savedItems.find(
+                          (savedItem) => savedItem.id === claim.itemId,
+                        )
+
+                        return (
+                          <article
+                            key={claim.id}
+                            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                          >
+                            <p className="text-xs font-bold uppercase text-slate-400">
+                              Item
+                            </p>
+                            <h2 className="mt-1 text-lg font-bold text-brand-navy">
+                              {item?.itemName || 'Item no longer available'}
+                            </h2>
+
+                            <p className="mt-4 text-xs font-bold uppercase text-slate-400">
+                              Submitted Ownership Clue
+                            </p>
+                            <p className="mt-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                              {claim.submittedClue}
+                            </p>
+
+                            <p className="mt-4 text-sm text-slate-600">
+                              Status: <span className="font-semibold">{claim.status}</span>
+                            </p>
+
+                            {claim.status === 'pending' && (
+                              <div className="mt-5 flex gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleClaimReview(claim.id, 'accepted')}
+                                  className="flex-1 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white hover:bg-green-700"
+                                >
+                                  Accept
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleClaimReview(claim.id, 'rejected')}
+                                  className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            )}
+                            {claim.status === 'accepted' && item?.status !== 'returned' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateItemStatus(claim.itemId, 'returned')
+                                  setSavedItems(getItems())
+                                }}
+                                className="mt-5 w-full rounded-xl bg-brand-blue px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+                              >
+                                Mark as Returned
+                              </button>
+                            )}
+                          </article>
+                        )
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+          {activeView === 'matches' && (
+              <section className="mx-auto max-w-5xl px-5 py-12">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('home')}
+                  className="mb-6 text-sm font-semibold text-brand-blue hover:underline"
+                >
+                  ← Back to Home
+                </button>
+                <h1 className="text-3xl font-extrabold text-brand-navy">
+                  Possible Matches
+                </h1>
+
+                <p className="mt-3 text-sm text-slate-500">
+                  We compare lost and found reports to identify possible matches.
+                </p>
+
+                {matchingResults.length === 0 ? (
+                  <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center">
+                    <PackageSearch size={40} className="mx-auto text-slate-400" />
+
+                    <h2 className="mt-4 text-lg font-bold text-brand-navy">
+                      No Matches Found
+                    </h2>
+
+                    <p className="mt-2 text-sm text-slate-500">
+                      Matching results will appear when suitable lost and found reports are available.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-8 grid gap-5 md:grid-cols-2">
+                    {matchingResults.map((match) => (
+                      <div
+                        key={`${match.lostItem.id}-${match.foundItem.id}`}
+                        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                      >
+                        <div className="mb-4 flex items-center justify-between">
+                          <span className="text-sm font-semibold text-brand-navy">
+                            Match Score
+                          </span>
+
+                          <span className="rounded-full bg-green-50 px-3 py-1 text-sm font-bold text-green-700">
+                            {match.score}%
+                          </span>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div>
+                            <p className="text-xs font-bold uppercase text-slate-400">
+                              Lost Item
+                            </p>
+                            <h3 className="mt-1 font-bold text-brand-navy">
+                              {match.lostItem.itemName}
+                            </h3>
+                            <p className="text-sm text-slate-500">
+                              {match.lostItem.location}
+                            </p>
+                          </div>
+
+                          <div className="border-t border-slate-100 pt-4">
+                            <p className="text-xs font-bold uppercase text-slate-400">
+                              Found Item
+                            </p>
+                            <h3 className="mt-1 font-bold text-brand-navy">
+                              {match.foundItem.itemName}
+                            </h3>
+                            <p className="text-sm text-slate-500">
+                              {match.foundItem.location}
+                            </p>
+                          </div>
+                          <div className="mt-5 border-t border-slate-100 pt-4">
+                          <p className="mb-3 text-xs font-bold uppercase text-slate-400">
+                            Shared Details
+                          </p>
+
+                          <div className="flex flex-wrap gap-2">
+                            {match.lostItem.category &&
+                              match.lostItem.category.toLowerCase() ===
+                                match.foundItem.category?.toLowerCase() && (
+                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                                  Same Category
+                                </span>
+                              )}
+
+                            {match.lostItem.color &&
+                              match.lostItem.color.toLowerCase() ===
+                                match.foundItem.color?.toLowerCase() && (
+                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                                  Same Color
+                                </span>
+                              )}
+
+                            {match.lostItem.location &&
+                              match.lostItem.location.toLowerCase() ===
+                                match.foundItem.location?.toLowerCase() && (
+                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                                  Same Location
+                                </span>
+                              )}
+                          </div>
+                        </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          {activeView.startsWith('claim-') && selectedClaimItem && (
+            <section className="mx-auto max-w-2xl px-5 py-12">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('home')
+                  setClaimClue('')
+                  setClaimError('')
+                }}
+                className="mb-6 text-sm font-semibold text-brand-blue hover:underline"
+              >
+                ← Back to Home
+              </button>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
+                  <ShieldCheck size={28} className="text-brand-blue" />
+                </div>
+
+                <h1 className="text-2xl font-extrabold text-brand-navy">
+                  Claim This Item
+                </h1>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Item: {selectedClaimItem.itemName}
+                </p>
+
+                <form onSubmit={handleClaimSubmit} className="mt-6">
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Private Ownership Clue
+                  </label>
+
+                  <textarea
+                    value={claimClue}
+                    onChange={(event) => {
+                      setClaimClue(event.target.value)
+                      setClaimError('')
+                    }}
+                    rows={4}
+                    placeholder="Describe a private detail that helps prove this item belongs to you..."
+                    className="w-full rounded-xl border border-slate-300 p-4 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-blue-100"
+                  />
+
+                  {claimError && (
+                    <p className="mt-2 text-sm text-red-600">
+                      {claimError}
+                    </p>
+                  )}
+
+                  <p className="mt-3 text-xs text-slate-500">
+                    Your clue is private and will not appear on public item listings.
+                  </p>
+
+                  <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+                    This is a demonstration only. FindIt does not securely verify identity.
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="mt-6 w-full rounded-xl bg-brand-blue px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Submit Claim
+                  </button>
+                </form>
+              </div>
+            </section>
+          )}
+        {(activeView === 'report-lost' || activeView === 'report-found') && (      
       <section className="mx-auto max-w-3xl px-5 py-12">
         <div className="mb-8">
           <button
@@ -203,12 +521,19 @@ function App() {
               How It Works
             </a>
             <button
-              type="button"
-              onClick={() => openReportForm('lost')}
-              className="text-sm font-medium text-slate-600 transition hover:text-brand-blue"
-            >
-              Report an Item
-            </button>
+                type="button"
+                onClick={() => setActiveView('matches')}
+                className="text-sm font-medium text-slate-600 transition hover:text-brand-blue"
+              >
+                Matches
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView('claims')}
+                className="text-sm font-medium text-slate-600 transition hover:text-brand-blue"
+              >
+                Claims
+              </button>
             <button
                 type="button"
                 onClick={() => openReportForm('found')}
@@ -242,6 +567,17 @@ function App() {
               <a href="#home" onClick={closeMobileMenu}>Home</a>
               <a href="#recent-items" onClick={closeMobileMenu}>Browse Items</a>
               <a href="#how-it-works" onClick={closeMobileMenu}>How It Works</a>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('matches')
+                  closeMobileMenu()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                className="text-left"
+              >
+                Matches
+              </button>
 
               <button
                 type="button"
@@ -263,6 +599,7 @@ function App() {
         )}
       </header>
 
+      {activeView === 'home' && (
       <main>
         {/* Hero */}
         <section id="home" className="relative isolate bg-brand-navy">
@@ -502,6 +839,17 @@ function App() {
                     </p>
                   </div>
                 </div>
+                {!item.isDemo && item.type === 'Found' && (
+                  <div className="px-5 pb-5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveView(`claim-${item.id}`)}
+                      className="w-full rounded-xl bg-brand-blue px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    >
+                      Claim This Item
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -599,6 +947,7 @@ function App() {
           </div>
         </section>
       </main>
+      )}
 
       {/* Footer */}
       <footer className="bg-slate-950 px-5 py-10 text-white lg:px-8">

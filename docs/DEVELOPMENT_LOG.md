@@ -187,6 +187,45 @@ Use the following template for each new development session.
 
 ---
 
+---
+
+## Entry 03 — 29 November 2026
+
+### Claims Management and Returned-Item Workflow
+
+### Tasks Completed
+
+**Claims Management**
+- Added Claims navigation to desktop and mobile layouts.
+- Implemented claim submission using a private ownership clue.
+- Added the Claims management interface.
+- Implemented Accept and Reject actions for submitted claims.
+- Added state refresh after claim submission so new claims appear in the Claims interface.
+
+**Returned-Item Management**
+- Added the Mark as Returned action for accepted claims.
+- Connected returned-item updates to LocalStorage.
+- Refreshed the homepage item state after marking an item as returned.
+
+### Files Modified
+- `src/App.jsx`
+- `docs/DEVELOPMENT_LOG.md`
+
+### Verification and Testing
+- ESLint: Passed.
+- Production build: Passed.
+- Browser testing: Claims workflow tested successfully.
+
+### Result
+- Claim submission, claim review, and returned-item management are implemented and tested in the local application.
+
+### Pending Tasks
+- Continue reviewing the application against the SRS.
+- Verify edge cases in the claim workflow.
+- Continue with remaining project requirements.
+
+---
+
 ## 4. Current Development Status
 
 | Component | Status |
@@ -201,12 +240,10 @@ Use the following template for each new development session.
 | Search functionality | Working |
 | Lost/Found type filters | Working |
 | Demo and user report identification | Implemented |
-| Initial matching engine | Implemented; testing pending |
-| Matches interface | Pending |
-| Claims management interface | Pending |
-| Returned-item management | Pending |
-
----
+| Initial matching engine | Implemented and tested |
+| Matches interface | Implemented and tested |
+| Claims management interface | Implemented and tested |
+| Returned-item management | Implemented and tested |
 
 ## 5. Development Rules
 
@@ -222,4 +259,4 @@ Use the following template for each new development session.
 
 **Document:** FindIt Development Log  
 **Version:** 1.0  
-**Last Updated:** 24 November 2026
+**Last Updated:** 29 November 2026
